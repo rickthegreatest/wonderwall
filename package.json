@@ -1,11 +1,11 @@
 {
-  "name": "jinx",
+  "name": "wonderwall",
   "version": "1.0.0",
   "description": "Brainstorm together, all at once. One live wall for your team and any AI.",
   "license": "MIT",
   "type": "module",
   "bin": {
-    "jinx": "bin/jinx.js"
+    "wonderwall": "bin/wonderwall.js"
   },
   "files": [
     "bin",
@@ -18,7 +18,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rickthegreatest/jinx.git"
+    "url": "git+https://github.com/rickthegreatest/wonderwall.git"
   },
   "keywords": [
     "brainstorming",
@@ -33,8 +33,8 @@
     "self-hosted"
   ],
   "scripts": {
-    "start": "node bin/jinx.js",
-    "demo": "node bin/jinx.js --demo",
+    "start": "node bin/wonderwall.js",
+    "demo": "node bin/wonderwall.js --demo",
     "test": "node --disable-warning=ExperimentalWarning --test 'test/*.test.js'"
   },
   "peerDependencies": {

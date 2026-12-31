@@ -1,9 +1,9 @@
 import { connect } from 'node:net';
 import { after, before, test } from 'node:test';
 import { guard } from '../src/live.js';
-import { assert, jinx, puppet, wait } from './help.js';
+import { assert, wonderwall, puppet, wait } from './help.js';
 
-let j, bot, says; before(async () => { bot = puppet('bot', 'Bot', p => says(p)); j = await jinx({}, { agents: [bot], quiet: 40 }); }); after(() => j.close());
+let j, bot, says; before(async () => { bot = puppet('bot', 'Bot', p => says(p)); j = await wonderwall({}, { agents: [bot], quiet: 40 }); }); after(() => j.close());
 async function wall(names = ['Noor', 'Sam']) { const t = await j.table(), all = []; for (const n of names) all.push(await j.sit(t, n)); const { id } = await all[0].send('storm', { text: 'Why wait?' }); for (const p of all) { await p.send('open', { storm: id }); await p.until(m => m.full); } await wait(30); all.forEach(p => p.clear()); return [t, id, ...all]; }
 const ID = i => `card${String(i).padStart(8, '0')}`, has = (p, f, w) => p.until(m => m.set?.some(f), w);
 

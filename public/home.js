@@ -1,8 +1,8 @@
 import { call, code, face, field, h, logo, newId, span, store, t, toast } from '/kit.js';
 import { air, card, carry, draft, flow, light, planOf, strip, together, write } from '/wall.js';
-const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms)), D = 864e5, begin = field(t('What do you need ideas for?'), 200, async q => { try { const { id } = await call('POST', 'tables', {}); sessionStorage.setItem('jinx-q', q); location.href = `/t/${id}`; } catch (x) { if (x.status === 401) location.href = '/login'; else toast(x.message); } }, { key: 'go' });
+const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms)), D = 864e5, begin = field(t('What do you need ideas for?'), 200, async q => { try { const { id } = await call('POST', 'tables', {}); sessionStorage.setItem('wonderwall-q', q); location.href = `/t/${id}`; } catch (x) { if (x.status === 401) location.href = '/login'; else toast(x.message); } }, { key: 'go' });
 
-if (face.closed || face.name !== 'jinx' || face.logo) desk(); else shop();
+if (face.closed || face.name !== 'wonderwall' || face.logo) desk(); else shop();
 /** At a company nobody needs convincing: your tables, and a line to start with. */
 async function desk() {
   document.body.className = 'desk'; const me = await call('GET', 'me').catch(() => ({ tables: [] })); if (face.closed && !me.person) return void (location.href = '/login'); document.title = face.name;
@@ -10,7 +10,7 @@ async function desk() {
   begin.querySelector('input').focus();
 }
 function shop() {
-  $('start').append(begin); const last = store.get('jinx'); if (last) { $('back').href = `/t/${last}`; $('back').hidden = false; } $('run').append(code('npx github:rickthegreatest/jinx'));
+  $('start').append(begin); const last = store.get('wonderwall'); if (last) { $('back').href = `/t/${last}`; $('back').hidden = false; } $('run').append(code('npx github:rickthegreatest/wonderwall'));
   $('bots').append(...['Claude Code', 'opencode', 'Codex', 'Gemini', 'Copilot', 'Cursor', 'Goose', 'Kiro', 'Ollama', 'OpenAI', 'Mistral', t('your own')].map((n, i) => h('li', {}, light({ agent: true, hue: [3, 4, 5, 1, 6, 0, 2, 7][i % 8] }), n))); $('company').append(...['Docker', 'Kubernetes', 'Okta', 'Entra', 'Google', 'GitHub Enterprise', 'GitLab'].map(n => h('li', {}, n)));
   $('mean').append(h('div.words', {}, planOf('You pay now, your friend picks the time.\n- A link that shows only free times\n- A day to change their mind\n? Can the friend pick another service, or only another time?')), h('div.yes', {}, together([1, 2, 0, 4].map(i => ({ id: i, hue: i, name: '' })), [1, 2, 0])));
   $('life').append(strip({ created: 0, start: 20 * D, live: 23 * D, sparks: [0, .3, .5, 8, 8.2, 17, 19.6].map((d, i) => ({ at: d * D, hue: [1, 2, 0, 3, 1, 2, 0][i] })) }, 0, 23 * D), h('div.key', {}, h('span', {}, h('b', {}, span(20 * D)), ' from idea to building'), h('span', {}, h('b', {}, span(3 * D)), ' building')));

@@ -10,13 +10,13 @@ export const everyone = (c, all) => all.length > 1 && all.every(id => c.likes.in
 /** `acts` makes it alive: like, and, ai, edit, remove, pick. Without it, it is a picture. */
 export function card(c, d, { acts = {}, choosing = false, all = crew(d), aimed = false } = {}) {
   const by = id => d.seats.find(s => s.id === id), mine = c.likes.includes(d.me), own = id => id === d.me || by(id)?.agent, tap = (name, f) => ({ type: 'button', 'data-act': name, onclick: e => { e.stopPropagation(); f(); } });
-  const el = h(`article.card.l${Math.min(3, Math.max(0, c.likes.length - 1))}`, { 'data-id': c.id }, h('p', {}, light(by(c.by)), h('span', {}, c.text), c.jinx ? h('em', {}, 'jinx') : null),
+  const el = h(`article.card.l${Math.min(3, Math.max(0, c.likes.length - 1))}`, { 'data-id': c.id }, h('p', {}, light(by(c.by)), h('span', {}, c.text), c.twice ? h('em', {}, t('same idea')) : null),
     h('ul', {}, c.kids.map(k => h('li', { 'data-kid': k.id }, light(by(k.by)), h('span', {}, k.text), acts.remove && !choosing && own(k.by) ? h('button.x', { ...tap(`x${k.id}`, () => acts.remove(k)), 'aria-label': `${t('Remove')}: ${k.text}` }, '×') : null))),
     h('footer', {}, choosing ? h('button.choose', { ...tap('pick', () => acts.pick(c)), 'aria-pressed': String(c.picked) }, t(c.picked ? 'chosen' : 'choose'))
       : acts.like ? h('button.like', { ...tap('like', () => acts.like(c, !mine)), 'aria-pressed': String(mine), 'aria-label': t('Back this idea. % so far', c.likes.length) }, icon(HEART)) : null,
       h('span.back', { title: c.likes.map(id => by(id)?.name).filter(Boolean).join(', ') }, c.likes.slice(0, 12).map(id => light(by(id))), c.likes.length > 12 ? h('small', {}, `+${c.likes.length - 12}`) : null),
       choosing ? null : [own(c.by) && acts.edit ? [h('button.quiet.own', tap('edit', () => acts.edit(c)), t('edit')), h('button.x.own', { ...tap('remove', () => acts.remove(c)), 'aria-label': `${t('Remove')}: ${c.text}` }, '×')] : null, acts.and ? h('button.quiet', tap('and', () => acts.and(c)), t('and…')) : null, acts.ai ? h('button.quiet.spark', { ...tap('ai', () => acts.ai(c)), 'aria-label': t('Let the AI build on this'), title: t('Let the AI build on this') }, light({ agent: true, hue: d.seats.find(s => s.agent && s.awake)?.hue })) : null]));
-  if (everyone(c, all)) el.classList.add('all'); if (c.jinx) el.classList.add('jinx'); if (c.picked && (choosing || acts.still)) el.classList.add('picked'); if (aimed) el.classList.add('aimed'); if (choosing) el.addEventListener('click', () => acts.pick(c)); return el;
+  if (everyone(c, all)) el.classList.add('all'); if (c.twice) el.classList.add('twice'); if (c.picked && (choosing || acts.still)) el.classList.add('picked'); if (aimed) el.classList.add('aimed'); if (choosing) el.addEventListener('click', () => acts.pick(c)); return el;
 }
 /** Somebody is writing: the words appear while they come. */
 export const draft = (s, me) => h(`article.card.draft${me ? '.me' : ''}`, { 'aria-label': t('% is writing', s?.name ?? '') }, h('p', {}, light(s), h('span')));

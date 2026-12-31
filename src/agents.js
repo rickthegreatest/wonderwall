@@ -26,7 +26,7 @@ const KEEP = /^(PATH|HOME|USER|LOGNAME|SHELL|LANG|LC_.*|TERM|TMPDIR|TEMP|TMP|TZ|
 const env = (extra = {}) => ({ ...some(KEEP), ...extra });
 const some = want => Object.fromEntries(Object.entries(process.env).filter(([k]) => want.test(k)));
 const CLOUD = /^(ANTHROPIC_|CLAUDE_CODE_USE_|CLAUDE_CODE_OAUTH_TOKEN$|CLAUDE_CONFIG_DIR$|AWS_|GOOGLE_|CLOUD_ML_|VERTEX_)/, KEYS = /_API_KEY$/;     // logins that locked agents may use
-let room; const cwd = () => room ??= mkdtempSync(join(tmpdir(), 'jinx-'));     // an empty folder: nothing to find
+let room; const cwd = () => room ??= mkdtempSync(join(tmpdir(), 'wonderwall-'));     // an empty folder: nothing to find
 
 /** Read a stream line by line. */
 const lines = (stream, each) => { let b = ''; stream.setEncoding('utf8'); stream.on('data', d => { b += d; let i; while ((i = b.indexOf('\n')) >= 0) { each(b.slice(0, i)); b = b.slice(i + 1); } if (b.length > 4e6) b = ''; }); };
@@ -57,7 +57,7 @@ function claude({ bin, model, key, system }) {
 /* ---- opencode: a private copy with every tool denied. Its shared background service ignores that lock, so we never use it ---- */
 function opencode({ bin, model, system }) {
   const lock = JSON.stringify({ permissions: [{ action: '*', resource: '*', effect: 'deny' }], permission: { '*': 'deny' }, share: 'disabled', autoupdate: false });
-  return { locked: true, warm() {}, close() {}, run: (prompt, say, stop) => { const p = start(bin, ['run', '--standalone', '--format', 'json', '--title', 'jinx', ...(model ? ['--model', model] : [])], { ...some(KEYS), OPENCODE_CONFIG_CONTENT: lock });
+  return { locked: true, warm() {}, close() {}, run: (prompt, say, stop) => { const p = start(bin, ['run', '--standalone', '--format', 'json', '--title', 'wonderwall', ...(model ? ['--model', model] : [])], { ...some(KEYS), OPENCODE_CONFIG_CONTENT: lock });
     return once(p, stop, fail => lines(p.stdout, l => { const m = parse(l); if (m?.type === 'text') say(`${m.part?.text ?? ''}\n`); else if (m?.type === 'error') fail(String(m.error?.data?.message ?? m.error?.message ?? 'no answer').slice(0, 200)); }), () => p.stdin.end(`${system}\n\n${prompt}`)); } };
 }
 /* ---- any agent that speaks the Agent Client Protocol ---- */
@@ -72,7 +72,7 @@ function acp({ run: [cmd, ...args], env: extra, system, model }) {
       if (m.method && m.id !== undefined) return send({ id: m.id, ...(m.method === 'session/request_permission' ? { result: { outcome: { outcome: 'cancelled' } } } : { error: { code: -32601, message: 'Not here' } }) });
       if (m.method === 'session/update') { const u = m.params?.update; if (u?.sessionUpdate === 'agent_message_chunk') ear?.(u.content?.text ?? ''); else if (u?.sessionUpdate === 'tool_call') { end(new Error('it tried to use a tool, so we stopped it')); p.kill('SIGKILL'); } return; }
       const w = wait.get(m.id); if (w) { wait.delete(m.id); m.error ? w[1](new Error(String(m.error.message ?? 'no answer').slice(0, 200))) : w[0](m.result); } });
-    await ask('initialize', { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: 'jinx', title: 'Jinx', version: '1.0.0' } });
+    await ask('initialize', { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: 'wonderwall', title: 'Wonderwall', version: '1.0.0' } });
     return { p, ask, send, listen: f => { ear = f; } };
   }
   const rest = () => { link?.p?.kill('SIGKILL'); link = null; };

@@ -1,16 +1,16 @@
-# Jinx with https. Set DOMAIN, then: docker compose up -d
-# The first start prints a link that makes you admin: docker compose logs jinx
+# Wonderwall with https. Set DOMAIN, then: docker compose up -d
+# The first start prints a link that makes you admin: docker compose logs wonderwall
 services:
-  jinx:
-    image: ghcr.io/rickthegreatest/jinx:latest
+  wonderwall:
+    image: ghcr.io/rickthegreatest/wonderwall:latest
     restart: unless-stopped
     environment:
-      JINX_URL: https://${DOMAIN:?set DOMAIN, such as jinx.example.com}
-      JINX_PROXY: "true"
-      JINX_LOGIN: accounts
+      WONDERWALL_URL: https://${DOMAIN:?set DOMAIN, such as wonderwall.example.com}
+      WONDERWALL_PROXY: "true"
+      WONDERWALL_LOGIN: accounts
       # An AI at the table, straight through its API
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-    volumes: [jinx:/data]
+    volumes: [wonderwall:/data]
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -18,9 +18,9 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
-    command: caddy reverse-proxy --from ${DOMAIN} --to jinx:3500
+    command: caddy reverse-proxy --from ${DOMAIN} --to wonderwall:3500
     ports: ["80:80", "443:443"]
     volumes: [caddy:/data]
 volumes:
-  jinx:
+  wonderwall:
   caddy:

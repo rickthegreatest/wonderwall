@@ -50,18 +50,18 @@ export function createCore(db = openDb(), { now = Date.now, nudges = [], joinIn 
     const id = token(9); run(`INSERT INTO storms(id,tbl,text,joins,brief,created_at) VALUES(?,?,?,?,?,?)`, id, seat.tbl, what, joinIn ? 1 : 0, token(), now()); touch({ id, tbl: seat.tbl }, seat); return id;
   }
   const reword = (seat, id, what) => { const s = open(seat, id); person(seat); run(`UPDATE storms SET text=? WHERE id=?`, text(what, 200, 'The question'), id); touch(s, seat); };
-  /** Add an idea, or build on one. Two people with the same idea: jinx, they become one. The page picks the id, so that sending twice does no harm. */
+  /** Add an idea, or build on one. Two people with the same idea: they become one. The page picks the id, so that sending twice does no harm. */
   const add = (seat, id, what, on = null, c = token(9)) => tx(() => {
-    const s = open(seat, id); need(ID.test(c), 'That is not an id', 400); if (one(`SELECT 1 FROM cards WHERE id=? AND storm=? AND seat=?`, c, id, seat.id)) return { id: c, jinx: false }; need(!one(`SELECT 1 FROM cards WHERE id=?`, c), 'That id is taken');
+    const s = open(seat, id); need(ID.test(c), 'That is not an id', 400); if (one(`SELECT 1 FROM cards WHERE id=? AND storm=? AND seat=?`, c, id, seat.id)) return { id: c, twice: false }; need(!one(`SELECT 1 FROM cards WHERE id=?`, c), 'That id is taken');
     what = text(what, 240, 'The idea'); need(one(`SELECT count(*) n FROM cards WHERE storm=?`, id).n < 500, 'This wall is full. Time to choose');
     let parent = on ? card(s, on) : null; if (parent?.parent) parent = card(s, parent.parent);
     const twin = parent ? null : all(`SELECT * FROM cards WHERE storm=? AND parent IS NULL AND seat IS NOT ?`, id, seat.id).find(x => same(x.text, what));
-    if (twin && seat.agent) return { id: twin.id, jinx: true };                       // an AI that repeats somebody adds nothing
-    if (twin) { run(`UPDATE cards SET jinx=1 WHERE id=?`, twin.id); run(`INSERT OR IGNORE INTO likes VALUES(?,?)`, twin.id, seat.id); parent = twin; }
+    if (twin && seat.agent) return { id: twin.id, twice: true };                       // an AI that repeats somebody adds nothing
+    if (twin) { run(`UPDATE cards SET twice=1 WHERE id=?`, twin.id); run(`INSERT OR IGNORE INTO likes VALUES(?,?)`, twin.id, seat.id); parent = twin; }
     const known = twin && [...words(what)].every(w => words(twin.text).has(w));
     if (!known) run(`INSERT INTO cards(id,storm,seat,parent,text,at) VALUES(?,?,?,?,?,?)`, c, id, seat.id, parent?.id ?? null, what, now());
     if (!parent && !seat.agent) run(`INSERT INTO likes VALUES(?,?)`, c, seat.id);
-    touch(s, seat); return { id: twin?.id ?? c, jinx: !!twin };
+    touch(s, seat); return { id: twin?.id ?? c, twice: !!twin };
   });
   const mine = (seat, c) => { need(c.seat === seat.id || one(`SELECT 1 FROM seats WHERE id=? AND agent IS NOT NULL`, c.seat ?? ''), 'That one is not yours', 403); return c; };   // anybody may tidy up after an AI
   const edit = (seat, id, c, what) => { const s = open(seat, id); mine(seat, card(s, c)); run(`UPDATE cards SET text=? WHERE id=?`, text(what, 240, 'The idea'), c); touch(s, seat); };
@@ -70,7 +70,7 @@ export function createCore(db = openDb(), { now = Date.now, nudges = [], joinIn 
   const join = (seat, id, c, onto) => tx(() => {
     const s = open(seat, id), a = card(s, c); person(seat);
     if (!onto) run(`UPDATE cards SET parent=NULL, theme=(SELECT theme FROM cards WHERE id=?) WHERE id=?`, a.parent, a.id);
-    else { let b = card(s, onto); if (b.parent) b = card(s, b.parent); need(a.id !== b.id, 'That is the same idea'); run(`UPDATE cards SET parent=? WHERE id=? OR parent=?`, b.id, a.id, a.id); run(`INSERT OR IGNORE INTO likes SELECT ?, seat FROM likes WHERE card=?`, b.id, a.id); run(`UPDATE cards SET jinx=max(jinx,?) WHERE id=?`, a.jinx, b.id); }
+    else { let b = card(s, onto); if (b.parent) b = card(s, b.parent); need(a.id !== b.id, 'That is the same idea'); run(`UPDATE cards SET parent=? WHERE id=? OR parent=?`, b.id, a.id, a.id); run(`INSERT OR IGNORE INTO likes SELECT ?, seat FROM likes WHERE card=?`, b.id, a.id); run(`UPDATE cards SET twice=max(twice,?) WHERE id=?`, a.twice, b.id); }
     touch(s, seat);
   });
   const like = (seat, id, c, on) => { const s = open(seat, id); person(seat); need(!card(s, c).parent, 'Back the whole idea'); run(on ? `INSERT OR IGNORE INTO likes VALUES(?,?)` : `DELETE FROM likes WHERE card=? AND seat=?`, c, seat.id); touch(s, seat); };
@@ -107,7 +107,7 @@ export function createCore(db = openDb(), { now = Date.now, nudges = [], joinIn 
   /* ---- what people see ---- */
   const wall = id => {
     const cards = all(`SELECT * FROM cards WHERE storm=? ORDER BY at, rowid`, id), back = Map.groupBy(all(`SELECT l.* FROM likes l JOIN cards c ON c.id=l.card WHERE c.storm=?`, id), l => l.card), kids = Map.groupBy(cards.filter(c => c.parent), c => c.parent);
-    return cards.filter(c => !c.parent).map(c => ({ id: c.id, text: c.text, by: c.seat, theme: c.theme, jinx: !!c.jinx, picked: !!c.picked, likes: (back.get(c.id) ?? []).map(l => l.seat), kids: (kids.get(c.id) ?? []).map(k => ({ id: k.id, text: k.text, by: k.seat })) }));
+    return cards.filter(c => !c.parent).map(c => ({ id: c.id, text: c.text, by: c.seat, theme: c.theme, twice: !!c.twice, picked: !!c.picked, likes: (back.get(c.id) ?? []).map(l => l.seat), kids: (kids.get(c.id) ?? []).map(k => ({ id: k.id, text: k.text, by: k.seat })) }));
   };
   const times = s => ({ created: s.created_at, ready: s.ready_at, start: s.start_at, live: s.live_at });
   const sparks = id => all(`SELECT e.at, coalesce(s.hue,-1) hue FROM events e LEFT JOIN seats s ON s.id=e.seat WHERE e.storm=? ORDER BY e.at DESC LIMIT 200`, id).map(e => ({ ...e }));
@@ -126,7 +126,7 @@ export function createCore(db = openDb(), { now = Date.now, nudges = [], joinIn 
   }
   const whole = s => ({ ...s, cards: wall(s.id), names: Object.fromEntries(all(`SELECT id, name FROM seats WHERE tbl=?`, s.tbl).map(x => [x.id, x.name])) });
   const byBrief = brief => { const s = one(`SELECT * FROM storms WHERE brief=?`, String(brief)); need(s, 'This brief does not exist', 404); return whole(s); };
-  const everything = tbl => ({ ...theTable(tbl), storms: all(`SELECT * FROM storms WHERE tbl=? ORDER BY created_at`, tbl).map(s => { const { names, ...w } = whole(s), n = id => names[id] ?? null; return { question: w.text, step: w.step, created: w.created_at, ready: w.ready_at, started: w.start_at, live: w.live_at, plan: w.plan, issue: w.issue, ideas: w.cards.map(c => ({ text: c.text, by: n(c.by), theme: c.theme, chosen: c.picked, jinx: c.jinx, backedBy: c.likes.map(n), and: c.kids.map(k => ({ text: k.text, by: n(k.by) })) })) }; }) });
+  const everything = tbl => ({ ...theTable(tbl), storms: all(`SELECT * FROM storms WHERE tbl=? ORDER BY created_at`, tbl).map(s => { const { names, ...w } = whole(s), n = id => names[id] ?? null; return { question: w.text, step: w.step, created: w.created_at, ready: w.ready_at, started: w.start_at, live: w.live_at, plan: w.plan, issue: w.issue, ideas: w.cards.map(c => ({ text: c.text, by: n(c.by), theme: c.theme, chosen: c.picked, twice: c.twice, backedBy: c.likes.map(n), and: c.kids.map(k => ({ text: k.text, by: n(k.by) })) })) }; }) });
   return { db, newTable, theTable, nameTable, dropTable, seatOf, sit, seatAgents, agent, agents, get, newStorm, reword, add, edit, remove, join, like, pick, group, ungroup, nudge, joins, timer, plan, agree, issue, clock, report, forget, wall, table, arrive, view, byBrief, everything, changed,
     onChange: f => { ears.add(f); return () => ears.delete(f); } };
 }

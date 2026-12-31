@@ -1,7 +1,7 @@
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { describe } from '../src/login.js';
-import { assert, jinx, pretend } from './help.js';
+import { assert, wonderwall, pretend } from './help.js';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 }), other = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey, enc = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 let okta, hub, claims, twist, seen, member; const jwt = (c, { key = privateKey, alg = 'RS256' } = {}) => { const h = `${enc({ alg, kid: 'k1' })}.${enc(c)}`; return `${h}.${alg === 'none' ? '' : sign('sha256', Buffer.from(h), key).toString('base64url')}`; };
@@ -16,11 +16,11 @@ async function round(j, n = 0, { code = 'good', jar = true, next = '/t/abc', cha
   const out = await j.http('GET', `/login/${n}?next=${encodeURIComponent(next)}`), to = new URL(out.headers.get('location')), q = to.searchParams; claims = { iss: okta.url, aud: 'client-1', sub: 'u1', exp: Date.now() / 1000 + 300, iat: Date.now() / 1000, nonce: q.get('nonce'), name: 'Noor', email: 'Noor@Example.com', email_verified: true, ...change };
   const back = await j.http('GET', `/login/back?${new URLSearchParams({ state: q.get('state'), code, ...more })}`, { cookie: jar ? out.cookie : '' }), why = new URL(back.headers.get('location') ?? 'http://x/', 'http://x').searchParams.get('why'); return { to, q, back, why, me: back.status === 200 ? (await j.http('GET', '/api/me', { cookie: back.cookies[0].split(';')[0] })).json.person : null, replay: () => j.http('GET', `/login/back?${new URLSearchParams({ state: q.get('state'), code })}`, { cookie: out.cookie }) };
 }
-const open = (l, more = {}) => jinx({ login: l, url: 'https://jinx.test', ...more }), OK = c => jwt(c);
+const open = (l, more = {}) => wonderwall({ login: l, url: 'https://wonderwall.test', ...more }), OK = c => jwt(c);
 
 test('Okta and every other OpenID Connect service', async t => {
   const j = await open([{ with: okta.url, client: 'client-1', secret: 's:3 cret' }], { admins: ['noor@example.com'] }); t.after(() => j.close()); twist = OK;
-  const r = await round(j); assert.equal(r.to.origin + r.to.pathname, `${okta.url}/authorize`); assert.equal(r.q.get('redirect_uri'), 'https://jinx.test/login/back'); assert.equal(r.q.get('code_challenge'), createHash('sha256').update(seen.form.get('code_verifier')).digest('base64url')); assert.equal(Buffer.from(seen.auth.slice(6), 'base64').toString(), 'client-1:s%3A3+cret'); assert.deepEqual(r.me, { name: 'Noor', email: 'noor@example.com', role: 'admin' }); assert.match(r.back.headers.get('refresh'), /url=\/t\/abc$/); assert.match(r.back.cookies[0], /Secure/); assert.match((await r.replay()).headers.get('location'), /too%20long/, 'the way back works once');
+  const r = await round(j); assert.equal(r.to.origin + r.to.pathname, `${okta.url}/authorize`); assert.equal(r.q.get('redirect_uri'), 'https://wonderwall.test/login/back'); assert.equal(r.q.get('code_challenge'), createHash('sha256').update(seen.form.get('code_verifier')).digest('base64url')); assert.equal(Buffer.from(seen.auth.slice(6), 'base64').toString(), 'client-1:s%3A3+cret'); assert.deepEqual(r.me, { name: 'Noor', email: 'noor@example.com', role: 'admin' }); assert.match(r.back.headers.get('refresh'), /url=\/t\/abc$/); assert.match(r.back.cookies[0], /Secure/); assert.match((await r.replay()).headers.get('location'), /too%20long/, 'the way back works once');
   await round(j); assert.equal(j.people.list().length, 1, 'the same person, not a second one'); assert.match((await round(j, 0, { next: 'https://evil.example' })).back.headers.get('refresh'), /url=\/$/); assert.match((await round(j, 0, { jar: false })).why, /another browser/); assert.match((await round(j, 0, { more: { error: 'access_denied' } })).why, /not let in/);
   for (const [what, change, how] of [['wrong signature', {}, c => jwt(c, { key: other })], ['unknown signature', {}, c => jwt(c, { alg: 'none' })], ['unknown signature', {}, c => jwt(c, { alg: 'HS256' })], ['wrong sender', { iss: 'https://evil.example' }, OK], ['not for us', { aud: 'somebody-else' }, OK], ['not for us', { aud: ['client-1', 'x'] }, OK], ['too old', { exp: 1 }, OK], ['not this visit', { nonce: 'other' }, OK], ['nobody', { sub: '' }, OK]]) { twist = how; assert.match((await round(j, 0, { change })).why ?? 'LET IN', new RegExp(what), what); }
 });

@@ -17,7 +17,7 @@ const STEPS = [`
   CREATE TABLE seats(id TEXT PRIMARY KEY, tbl TEXT NOT NULL REFERENCES tables ON DELETE CASCADE, person TEXT REFERENCES people ON DELETE SET NULL, agent TEXT, away INTEGER NOT NULL DEFAULT 0, name TEXT NOT NULL, hue INTEGER NOT NULL, secret TEXT NOT NULL, created_at INTEGER NOT NULL, UNIQUE(tbl, secret));
   CREATE TABLE storms(id TEXT PRIMARY KEY, tbl TEXT NOT NULL REFERENCES tables ON DELETE CASCADE, text TEXT NOT NULL, step TEXT NOT NULL DEFAULT 'open', was TEXT, nudge TEXT, joins INTEGER NOT NULL DEFAULT 1, timer INTEGER, plan TEXT, issue TEXT, brief TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, ready_at INTEGER, start_at INTEGER, live_at INTEGER);
   CREATE TABLE here(storm TEXT NOT NULL REFERENCES storms ON DELETE CASCADE, seat TEXT NOT NULL REFERENCES seats ON DELETE CASCADE, PRIMARY KEY(storm, seat)) WITHOUT ROWID;
-  CREATE TABLE cards(id TEXT PRIMARY KEY, storm TEXT NOT NULL REFERENCES storms ON DELETE CASCADE, seat TEXT REFERENCES seats ON DELETE SET NULL, parent TEXT REFERENCES cards ON DELETE SET NULL, text TEXT NOT NULL, theme TEXT, jinx INTEGER NOT NULL DEFAULT 0, picked INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
+  CREATE TABLE cards(id TEXT PRIMARY KEY, storm TEXT NOT NULL REFERENCES storms ON DELETE CASCADE, seat TEXT REFERENCES seats ON DELETE SET NULL, parent TEXT REFERENCES cards ON DELETE SET NULL, text TEXT NOT NULL, theme TEXT, twice INTEGER NOT NULL DEFAULT 0, picked INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
   CREATE TABLE likes(card TEXT NOT NULL REFERENCES cards ON DELETE CASCADE, seat TEXT NOT NULL REFERENCES seats ON DELETE CASCADE, PRIMARY KEY(card, seat)) WITHOUT ROWID;
   CREATE TABLE agreed(storm TEXT NOT NULL REFERENCES storms ON DELETE CASCADE, seat TEXT NOT NULL REFERENCES seats ON DELETE CASCADE, PRIMARY KEY(storm, seat)) WITHOUT ROWID;
   CREATE TABLE events(storm TEXT NOT NULL REFERENCES storms ON DELETE CASCADE, seat TEXT, at INTEGER NOT NULL);
@@ -26,7 +26,7 @@ const STEPS = [`
 
 export function openDb(path = ':memory:') {
   const db = new DatabaseSync(path); db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000; PRAGMA synchronous=NORMAL;');
-  const at = db.prepare('PRAGMA user_version').get().user_version; if (at > STEPS.length) throw new Error('This database belongs to a newer Jinx');
+  const at = db.prepare('PRAGMA user_version').get().user_version; if (at > STEPS.length) throw new Error('This database belongs to a newer Wonderwall');
   STEPS.slice(at).forEach((sql, i) => db.exec(`BEGIN; ${sql} PRAGMA user_version=${at + i + 1}; COMMIT;`));
   const cache = new Map(), q = sql => cache.get(sql) ?? (cache.set(sql, db.prepare(sql)), cache.get(sql)); let deep = 0;
   return { one: (sql, ...a) => q(sql).get(...a), all: (sql, ...a) => q(sql).all(...a), run: (sql, ...a) => q(sql).run(...a), close: () => db.close(),

@@ -19,12 +19,12 @@ async function begin() {
   try { await call('GET', `t/${T}`); } catch (e) {
     if (e.login) return void (location.href = `/login?next=${encodeURIComponent(location.pathname)}`); if (e.status === 401) return hello(); if (e.status === 404) return nothing(t('Nothing here.'), h('a.btn', { href: '/' }, t('Start a new one'))); oops(e); return setTimeout(begin, 2000);
   }
-  store.set('jinx', T); if (line) return; line = openLine(`/api/t/${T}/live`, { hear, state: up => set('off', !up), ended: () => begin() });
-  let first = null; try { first = sessionStorage.getItem('jinx-q'); sessionStorage.removeItem('jinx-q'); } catch { /* private window */ }
+  store.set('wonderwall', T); if (line) return; line = openLine(`/api/t/${T}/live`, { hear, state: up => set('off', !up), ended: () => begin() });
+  let first = null; try { first = sessionStorage.getItem('wonderwall-q'); sessionStorage.removeItem('wonderwall-q'); } catch { /* private window */ }
   if (first && !id) setTimeout(() => line.send('storm', { text: first }).then(r => go(r.id)).catch(oops), line.up() ? 0 : 400); else line.send('open', { storm: id || null }).catch(e => { oops(e); if (id) go(''); });
 }
 function hello() {
-  const f = field(t('Your name'), 40, async name => { try { await call('POST', `t/${T}/sit`, { name }); store.set('jinx-name', name); app.replaceChildren(); begin(); } catch (e) { oops(e); } }, { value: store.get('jinx-name') ?? '', key: 'go' });
+  const f = field(t('Your name'), 40, async name => { try { await call('POST', `t/${T}/sit`, { name }); store.set('wonderwall-name', name); app.replaceChildren(); begin(); } catch (e) { oops(e); } }, { value: store.get('wonderwall-name') ?? '', key: 'go' });
   app.replaceChildren(h('header.top', {}, logo()), h('section.hello', {}, h('div.meet', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), f)); f.querySelector('input').focus();
 }
 
@@ -75,8 +75,8 @@ function typed() { const v = view.input.value; if (!mine) mine = newId(); if (!e
 function say(v) {
   clearTimeout(view.t); view.input.value = ''; const e = editing, o = on, key = mine ?? newId(); on = editing = mine = null; W.drafts.delete(key);
   if (e) { if (W.cards.has(e)) mend(e, x => { x.text = v; }); return send('edit', { card: e, text: v, id: key }); }
-  if (o) { if (W.cards.has(o)) mend(o, x => { x.kids.push({ id: key, text: v, by: W.me }); }); } else { W.cards.set(key, { id: key, text: v, by: W.me, theme: null, jinx: false, picked: false, likes: [W.me], kids: [] }); W.order = [...W.order, key]; paint(true); view.wall.had.get(key)?.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-  line.send('add', { id: key, text: v, on: o }).then(r => { if (r.jinx && !o && r.id !== key) { W.cards.delete(key); W.order = W.order.filter(k => k !== key); paint(); shout(); toast(t('Somebody already said that. One idea now')); } }).catch(x => { oops(x); W.cards.delete(key); line.send('open', { storm: id }).catch(() => {}); });
+  if (o) { if (W.cards.has(o)) mend(o, x => { x.kids.push({ id: key, text: v, by: W.me }); }); } else { W.cards.set(key, { id: key, text: v, by: W.me, theme: null, twice: false, picked: false, likes: [W.me], kids: [] }); W.order = [...W.order, key]; paint(true); view.wall.had.get(key)?.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  line.send('add', { id: key, text: v, on: o }).then(r => { if (r.twice && !o && r.id !== key) { W.cards.delete(key); W.order = W.order.filter(k => k !== key); paint(); shout(); toast(t('Somebody already said that. One idea now')); } }).catch(x => { oops(x); W.cards.delete(key); line.send('open', { storm: id }).catch(() => {}); });
 }
 function build() {
   const form = field(t('Type an idea'), 240, say), input = form.querySelector('input'); input.addEventListener('input', typed);
@@ -123,7 +123,7 @@ function below(el, list) {
   const ul = el.querySelector('ul'), have = new Map([...ul.querySelectorAll('.drafting')].map(x => [x.dataset.draft, x])); for (const x of list) { let li = have.get(x.id); have.delete(x.id); if (!li) { li = h('li.drafting', { 'data-draft': x.id }, light(seat(x.seat)), h('span')); ul.append(li); } write(li.lastChild, x.text, !seat(x.seat)?.agent); } have.forEach(x => x.remove());
   el.querySelector('.spark')?.classList.toggle('busy', W.busy.some(b => b.on === el.dataset.id));
 }
-function shout() { if (document.querySelector('.shout')) return; const e = h('div.shout', { 'aria-hidden': 'true' }, h('i'), h('i'), h('b', {}, 'jinx!')); document.body.append(e); setTimeout(() => e.remove(), 1500); }
+function shout() { if (document.querySelector('.shout')) return; const e = h('div.shout', { 'aria-hidden': 'true' }, h('i'), h('i'), h('b', {}, t('Same!'))); document.body.append(e); setTimeout(() => e.remove(), 1500); }
 
 /* ---- chosen: say what we mean until everybody is in, hand it over, and let the clock run ---- */
 function done(d) {
@@ -153,7 +153,7 @@ function invite() {
   const d = id && W ? W.meta : list, url = links.link, m = qr(url), n = m?.length, bots = d.seats.filter(s => s.agent), box = h('ul.seats', {}, bots.map(s => { const b = h('button.switch', { type: 'button', role: 'switch', 'aria-checked': String(s.awake), 'aria-label': s.name, onclick: () => { s.awake = !s.awake; b.setAttribute('aria-checked', String(s.awake)); send('agent', { seat: s.id, on: s.awake }); } }, h('i')); return h('li', {}, light(s), h('span', {}, s.name), b); }));
   const x = h('dialog.invite', { onclick: e => { if (e.target === x) x.close(); }, onclose: () => x.remove(), 'aria-label': t('Invite') }, m ? h('svg.qr', { viewBox: `-2 -2 ${n + 4} ${n + 4}`, role: 'img', 'aria-label': t('Scan to join') }, h('path', { d: m.map((r, y) => r.map((v, c) => v ? `M${c} ${y}h1v1h-1z` : '').join('')).join('') })) : null, code(url), bots.length ? box : null,
     id ? null : h('form.name', { onsubmit: e => { e.preventDefault(); send('table', { name: e.target.querySelector('input').value }); x.close(); } }, h('input', { value: list.name ?? '', placeholder: t('Name of this table'), 'aria-label': t('Name of this table'), maxlength: 60 }), h('button.quiet', {}, t('save'))),
-    h('footer', {}, h('a.quiet', { href: `/api/t/${T}/export.json`, download: 'jinx.json' }, t('download')), face.closed ? h('button.quiet', { type: 'button', onclick: () => call('POST', 'signout', {}).then(() => { location.href = '/'; }).catch(oops) }, t('sign out')) : null, id ? null : h('button.quiet', { type: 'button', onclick: e => { if (e.target.dataset.sure) call('POST', `t/${T}/drop`, {}).then(() => { store.set('jinx', ''); location.href = '/'; }).catch(oops); else { e.target.dataset.sure = 1; e.target.textContent = t('delete everything?'); } } }, t('delete'))));
+    h('footer', {}, h('a.quiet', { href: `/api/t/${T}/export.json`, download: 'wonderwall.json' }, t('download')), face.closed ? h('button.quiet', { type: 'button', onclick: () => call('POST', 'signout', {}).then(() => { location.href = '/'; }).catch(oops) }, t('sign out')) : null, id ? null : h('button.quiet', { type: 'button', onclick: e => { if (e.target.dataset.sure) call('POST', `t/${T}/drop`, {}).then(() => { store.set('wonderwall', ''); location.href = '/'; }).catch(oops); else { e.target.dataset.sure = 1; e.target.textContent = t('delete everything?'); } } }, t('delete'))));
   document.body.append(x); x.showModal();
 }
 let rang = 0; setInterval(() => { if (document.hidden) return; if (id && W) { const x = W.meta.timer; if (x && W.meta.step === 'open') { paint(); if (now() > x && rang !== x && now() - x < 5000) { rang = x; toast(t('Time! What do we choose?')); } } } }, 500); setInterval(() => { if (!document.hidden) paint(); }, 60_000);   // clocks keep running

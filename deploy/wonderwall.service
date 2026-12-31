@@ -1,0 +1,26 @@
+# A Linux server without containers.
+#   sudo git clone https://github.com/rickthegreatest/wonderwall /opt/wonderwall
+#   sudo mkdir /etc/wonderwall, and put your wonderwall.json in it
+#   sudo cp /opt/wonderwall/deploy/wonderwall.service /etc/systemd/system/ && sudo systemctl enable --now wonderwall
+[Unit]
+Description=Wonderwall
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=wonderwall
+Environment=WONDERWALL_DATA=/var/lib/wonderwall WONDERWALL_CONFIG=/etc/wonderwall/wonderwall.json
+# Secrets, one NAME=value per line
+EnvironmentFile=-/etc/wonderwall/env
+ExecStart=/usr/bin/env node /opt/wonderwall/bin/wonderwall.js
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

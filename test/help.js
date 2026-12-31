@@ -1,13 +1,13 @@
-/** Shared by the tests: a Jinx on a free port, people with a live line, and an AI that says what we tell it to. */
+/** Shared by the tests: a Wonderwall on a free port, people with a live line, and an AI that says what we tell it to. */
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { createJinx } from '../src/server.js';
+import { createWonderwall } from '../src/server.js';
 
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 /** An AI whose answers we decide: `says[kind of question]`, in pieces. */
 export const puppet = (id = 'bot', name = 'Bot', answer = () => 'An idea\n') => { const heard = []; return { id, name, model: null, locked: true, heard, stopped: 0, warm() {}, close() {}, secrets: async () => ['host.person@example.com'], async run(prompt, say, stop) { heard.push(prompt); for (const piece of [].concat(await answer(prompt))) { if (stop.aborted) { this.stopped++; return; } say(piece); await wait(3); } } }; };
-export async function jinx(settings = {}, more = {}) {
-  const j = createJinx({ host: '127.0.0.1', agents: false, ...settings }, more); await new Promise(r => j.server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${j.server.address().port}`;
+export async function wonderwall(settings = {}, more = {}) {
+  const j = createWonderwall({ host: '127.0.0.1', agents: false, ...settings }, more); await new Promise(r => j.server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${j.server.address().port}`;
   const http = async (method, path, { body, cookie, headers = {} } = {}) => { const r = await fetch(base + path, { method, redirect: 'manual', headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...headers }, body: body !== undefined ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined }), text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { /* words */ } const set = r.headers.getSetCookie(); return { status: r.status, text, json, headers: r.headers, cookies: set, cookie: set.map(c => c.split(';')[0]).join('; ') }; };
   const table = async () => (await http('POST', '/api/tables', { body: {} })).json.id;
   /** Somebody with a name at a table, on the live line. */

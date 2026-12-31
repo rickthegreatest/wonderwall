@@ -1,19 +1,19 @@
-# Change jinx.example.com and the secret, then: kubectl apply -f kubernetes.yaml
+# Change wonderwall.example.com and the secret, then: kubectl apply -f kubernetes.yaml
 # One copy on purpose: everybody at a wall has to meet in the same place.
 apiVersion: v1
 kind: Secret
-metadata: { name: jinx }
+metadata: { name: wonderwall }
 stringData:
   OKTA_SECRET: change-me
   ANTHROPIC_API_KEY: change-me
 ---
 apiVersion: v1
 kind: ConfigMap
-metadata: { name: jinx }
+metadata: { name: wonderwall }
 data:
-  jinx.json: |
+  wonderwall.json: |
     {
-      "url": "https://jinx.example.com",
+      "url": "https://wonderwall.example.com",
       "proxy": true,
       "log": "json",
       "login": { "with": "https://example.okta.com", "client": "change-me", "secret": "$OKTA_SECRET" },
@@ -23,22 +23,22 @@ data:
 ---
 apiVersion: apps/v1
 kind: StatefulSet
-metadata: { name: jinx }
+metadata: { name: wonderwall }
 spec:
-  serviceName: jinx
+  serviceName: wonderwall
   replicas: 1
-  selector: { matchLabels: { app: jinx } }
+  selector: { matchLabels: { app: wonderwall } }
   template:
-    metadata: { labels: { app: jinx } }
+    metadata: { labels: { app: wonderwall } }
     spec:
       automountServiceAccountToken: false
       securityContext: { runAsNonRoot: true, runAsUser: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
       containers:
-        - name: jinx
-          image: ghcr.io/rickthegreatest/jinx:latest
+        - name: wonderwall
+          image: ghcr.io/rickthegreatest/wonderwall:latest
           ports: [{ containerPort: 3500, name: http }]
-          env: [{ name: JINX_CONFIG, value: /config/jinx.json }]
-          envFrom: [{ secretRef: { name: jinx } }]
+          env: [{ name: WONDERWALL_CONFIG, value: /config/wonderwall.json }]
+          envFrom: [{ secretRef: { name: wonderwall } }]
           readinessProbe: { httpGet: { path: /health, port: http } }
           livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 30 }
           resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 512Mi } }
@@ -48,7 +48,7 @@ spec:
             - { name: config, mountPath: /config, readOnly: true }
             - { name: tmp, mountPath: /tmp }
       volumes:
-        - { name: config, configMap: { name: jinx } }
+        - { name: config, configMap: { name: wonderwall } }
         - { name: tmp, emptyDir: {} }
   volumeClaimTemplates:
     - metadata: { name: data }
@@ -56,16 +56,16 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: { name: jinx }
+metadata: { name: wonderwall }
 spec:
-  selector: { app: jinx }
+  selector: { app: wonderwall }
   ports: [{ port: 80, targetPort: http }]
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
-metadata: { name: jinx }
+metadata: { name: wonderwall }
 spec:
-  tls: [{ hosts: [jinx.example.com], secretName: jinx-tls }]
+  tls: [{ hosts: [wonderwall.example.com], secretName: wonderwall-tls }]
   rules:
-    - host: jinx.example.com
-      http: { paths: [{ path: /, pathType: Prefix, backend: { service: { name: jinx, port: { number: 80 } } } }] }
+    - host: wonderwall.example.com
+      http: { paths: [{ path: /, pathType: Prefix, backend: { service: { name: wonderwall, port: { number: 80 } } } }] }

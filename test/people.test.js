@@ -1,10 +1,10 @@
 import { after, before, test } from 'node:test';
 import { createPeople } from '../src/people.js';
 import { openDb } from '../src/db.js';
-import { assert, jinx } from './help.js';
+import { assert, wonderwall } from './help.js';
 
-const OWN = { login: [{ with: 'accounts' }], url: 'http://jinx.test' }, PASS = 'correct horse battery';
-let j; before(async () => { j = await jinx({ ...OWN, scim: 'scim-secret-scim-secret' }); }); after(() => j.close());
+const OWN = { login: [{ with: 'accounts' }], url: 'http://wonderwall.test' }, PASS = 'correct horse battery';
+let j; before(async () => { j = await wonderwall({ ...OWN, scim: 'scim-secret-scim-secret' }); }); after(() => j.close());
 const join = async (role, name, email) => { const r = await j.http('POST', '/api/signup', { body: { invite: j.people.invite(null, role), name, email, password: PASS } }); assert.equal(r.status, 200, r.text); return { cookie: r.cookie, id: j.core.db.one('SELECT id FROM people WHERE email=?', email.toLowerCase())?.id, set: r.cookies[0] }; };
 
 test('an invitation makes one account, once', async () => {
@@ -13,8 +13,8 @@ test('an invitation makes one account, once', async () => {
   const row = j.core.db.one(`SELECT pass FROM people WHERE email='noor@example.com'`); assert.ok(!row.pass.includes(PASS)); assert.equal((await j.http('POST', '/api/signin', { body: { email: 'NOOR@example.com', password: PASS } })).status, 200);
   const bad = await j.http('POST', '/api/signin', { body: { email: 'noor@example.com', password: 'wrong wrong wrong' } }), none = await j.http('POST', '/api/signin', { body: { email: 'nobody@example.com', password: PASS } }); assert.equal(bad.status, 403); assert.deepEqual(bad.json, none.json, 'the answer does not tell which addresses exist');
 });
-test('a closed Jinx: no table, no line and no list for somebody who did not sign in', async () => {
-  assert.equal((await j.http('POST', '/api/tables', { body: {} })).status, 401); const { cookie } = await join('member', 'Sam', 'sam@example.com'), t = (await j.http('POST', '/api/tables', { body: {}, cookie })).json.id; assert.equal((await j.http('POST', `/api/t/${t}/sit`, { body: { name: 'Eve' } })).status, 401); assert.equal((await j.http('GET', `/api/t/${t}`)).json.login, true); await assert.rejects(j.line(t, `jinx=${'x'.repeat(32)}`), /refused/);
+test('a closed Wonderwall: no table, no line and no list for somebody who did not sign in', async () => {
+  assert.equal((await j.http('POST', '/api/tables', { body: {} })).status, 401); const { cookie } = await join('member', 'Sam', 'sam@example.com'), t = (await j.http('POST', '/api/tables', { body: {}, cookie })).json.id; assert.equal((await j.http('POST', `/api/t/${t}/sit`, { body: { name: 'Eve' } })).status, 401); assert.equal((await j.http('GET', `/api/t/${t}`)).json.login, true); await assert.rejects(j.line(t, `wonderwall=${'x'.repeat(32)}`), /refused/);
   const a = await j.line(t, cookie); await a.send('storm', { text: 'Why?' }); assert.deepEqual((await j.http('GET', '/api/me', { cookie })).json.tables.map(x => x.last), ['Why?']); assert.equal((await j.http('GET', '/api/admin', { cookie })).status, 403); assert.equal((await j.http('POST', '/api/signout', { cookie, body: {} })).status, 200); assert.equal(await a.closed, 4401, 'signing out closes the wall'); assert.equal((await j.http('GET', '/api/me', { cookie })).json.person, null);
 });
 test('admins: roles, switching off closes the screen at once, new passwords, erasing, and never without an admin', async () => {

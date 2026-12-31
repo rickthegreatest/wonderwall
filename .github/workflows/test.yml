@@ -21,12 +21,12 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build it, start it, ask how it is doing
         run: |
-          docker build -t jinx .
-          docker run -d --name jinx --read-only --tmpfs /tmp --cap-drop ALL -p 3500:3500 -e JINX_LOGIN=accounts jinx
+          docker build -t wonderwall .
+          docker run -d --name wonderwall --read-only --tmpfs /tmp --cap-drop ALL -p 3500:3500 -e WONDERWALL_LOGIN=accounts wonderwall
           for i in $(seq 20); do curl -fsS localhost:3500/health && break; sleep 1; done
           curl -fsS localhost:3500/health
-          docker logs jinx 2>&1 | grep -q '/join/'
-          docker exec jinx node bin/jinx.js backup /tmp/copy.db
+          docker logs wonderwall 2>&1 | grep -q '/join/'
+          docker exec wonderwall node bin/wonderwall.js backup /tmp/copy.db
       - uses: docker/setup-qemu-action@v4
         if: github.event_name == 'push'
       - uses: docker/setup-buildx-action@v4

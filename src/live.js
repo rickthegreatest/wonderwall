@@ -69,7 +69,7 @@ export function createLive({ core, agents, aiPerHour = 200, audit = () => {}, on
   const lasting = {
     open(c, m) { if (m.storm) enter(c, String(m.storm)); else { leave(c); send(c, { now: Date.now(), table: core.table(c.seat.tbl, awake(c.seat.tbl)) }); } },
     storm: (c, m) => ({ id: core.newStorm(c.seat, m.text) }), table: (c, m) => core.nameTable(c.seat, m.name), agent: (c, m) => core.agent(c.seat, m.seat, m.on === true),
-    add(c, m, s) { const r = core.add(c.seat, s, m.text, m.on ?? null, m.id); drop(c, m.id, r.jinx); if (r.jinx) all(c.room, { shout: r.id }); fresh(c.room); return r; },
+    add(c, m, s) { const r = core.add(c.seat, s, m.text, m.on ?? null, m.id); drop(c, m.id, r.twice); if (r.twice) all(c.room, { shout: r.id }); fresh(c.room); return r; },
     edit: (c, m, s) => { core.edit(c.seat, s, m.card, m.text); drop(c, m.id, true); }, reword: (c, m, s) => core.reword(c.seat, s, m.text), remove: (c, m, s) => core.remove(c.seat, s, m.card), join: (c, m, s) => core.join(c.seat, s, m.card, m.onto ?? null),
     like: (c, m, s) => core.like(c.seat, s, m.card, m.on === true), pick: (c, m, s) => core.pick(c.seat, s, m.card, m.on === true), theme: (c, m, s) => core.group(c.seat, s, m.name, [m.card]), ungroup: (c, m, s) => core.ungroup(c.seat, s),
     nudge: (c, m, s) => core.nudge(c.seat, s, m.on === false ? null : undefined), joins: (c, m, s) => core.joins(c.seat, s, m.on === true), timer: (c, m, s) => core.timer(c.seat, s, Number(m.minutes) || 0),
@@ -110,7 +110,7 @@ export function createLive({ core, agents, aiPerHour = 200, audit = () => {}, on
       if (!l.trim() || made >= job.max || !passes(l)) return wipe(); made++;
       if (job.out === 'groups') { const m = /^\s*(.+?)\s*:\s*([\d,\s]+)\.?\s*$/.exec(l); if (m) { const ids = m[2].split(',').map(n => wall[parseInt(n, 10) - 1]?.id).filter(Boolean); if (ids.length) core.group(seat, r.id, tidy(m[1]).slice(0, 40), ids); } return; }
       const p = place(l), t = clip(p.t, 240).trim(); if (!t) return wipe(); if (job.out === 'nudge') return core.nudge(seat, r.id, t.slice(0, 200));
-      const c = core.add(seat, r.id, t, p.on, key); if (c.jinx) { wipe(); return; } r.drafts.delete(key); shown = ''; key = token(9);
+      const c = core.add(seat, r.id, t, p.on, key); if (c.twice) { wipe(); return; } r.drafts.delete(key); shown = ''; key = token(9);
     };
     try {
       need(!on || card, 'That idea is gone', 404); await a.run(request(kind, s, wall, { card, text }), t => { if (stop.signal.aborted) return; buf += t; let i; while ((i = buf.indexOf('\n')) >= 0) { whole(buf.slice(0, i)); buf = buf.slice(i + 1); } if (buf) part(buf); }, stop.signal);

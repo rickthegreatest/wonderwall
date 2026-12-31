@@ -1,5 +1,5 @@
 /** Small helpers: build elements, call the server, write time. */
-export const face = (() => { try { return JSON.parse(document.getElementById('face').textContent); } catch { return { name: 'jinx', words: {}, asks: [], login: [], forges: [] }; } })();
+export const face = (() => { try { return JSON.parse(document.getElementById('face').textContent); } catch { return { name: 'wonderwall', words: {}, asks: [], login: [], forges: [] }; } })();
 /** Every text on screen goes through here, so that a host can translate or change it. `%` is filled in. */
 export const t = (s, ...v) => { let i = 0; return (face.words[s] ?? s).replace(/%/g, () => v[i++] ?? '%'); };
 export function h(tag, props = {}, ...kids) {

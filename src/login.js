@@ -18,7 +18,7 @@ export function describe(l) {
 
 export function createLogin({ providers, back, get = fetch, now = Date.now }) {
   const going = new Map(), known = new Map();
-  const ask = async (url, o = {}, what = 'The sign-in service') => { let r; try { r = await get(url, { ...o, redirect: 'error', signal: AbortSignal.timeout(10_000), headers: { accept: 'application/json', 'user-agent': 'jinx', ...o.headers } }); } catch { throw new Oops(502, `${what} does not answer`); } const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = null; } return { ok: r.ok && !!j, status: r.status, j }; };
+  const ask = async (url, o = {}, what = 'The sign-in service') => { let r; try { r = await get(url, { ...o, redirect: 'error', signal: AbortSignal.timeout(10_000), headers: { accept: 'application/json', 'user-agent': 'wonderwall', ...o.headers } }); } catch { throw new Oops(502, `${what} does not answer`); } const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = null; } return { ok: r.ok && !!j, status: r.status, j }; };
   const cached = async (url, max, force) => { const c = known.get(url); if (c && now() - c.at < (force ? 30_000 : max)) return c.j; const { ok, j } = await ask(url); need(ok, 'The sign-in service gave no usable answer', 502); known.set(url, { at: now(), j }); return j; };
   const about = async p => { const d = await cached(`${p.url}/.well-known/openid-configuration`, 3_600_000); need(bare(d.issuer) === p.url, 'The sign-in service calls itself something else than in the settings', 502); return d; };
 
@@ -62,7 +62,7 @@ export function createLogin({ providers, back, get = fetch, now = Date.now }) {
   /** "allow" holds email domains, addresses, organisations, teams or groups. Empty: everybody the service lets through. */
   async function letIn(p, { mail, sure, inside }) {
     if (!p.allow.length) return; for (const a of p.allow) { const l = a.toLowerCase(); if (!a.startsWith('group:') && /[.@]/.test(a) && !a.includes('/')) { if (sure && (l.includes('@') ? mail.toLowerCase() === l : mail.toLowerCase().split('@')[1] === l)) return; } else if (await inside(a)) return; }
-    throw new Oops(403, mail && !sure ? `${p.name} did not confirm your email address` : 'You are signed in, but not on the list of this Jinx');
+    throw new Oops(403, mail && !sure ? `${p.name} did not confirm your email address` : 'You are signed in, but not on the list of this Wonderwall');
   }
   return { begin, finish };
 }

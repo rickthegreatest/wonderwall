@@ -9,10 +9,10 @@ import { assert } from './help.js';
 
 function team(more) { let t = 1e12; const db = openDb(), core = createCore(db, { now: () => t, ...more }), id = core.newTable(), sit = n => { core.sit(id, n, n); return core.seatOf(id, n); }, [noor, sam] = ['Noor', 'Sam'].map(sit); core.seatAgents(id, [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]); const storm = core.newStorm(noor, 'Why wait?'); return { db, core, id, noor, sam, storm, bot: core.agents(id)[0], later: ms => { t += ms; }, wall: () => core.wall(storm) }; }
 
-test('two people with the same idea: jinx, one card with both of them', () => {
-  const { core, noor, sam, storm, bot, wall } = team(); const a = core.add(noor, storm, 'Send a photo of the parcel'); assert.equal(a.jinx, false);
-  assert.deepEqual(core.add(sam, storm, 'Send photos of the parcel!'), { id: a.id, jinx: true }); assert.equal(wall().length, 1); assert.deepEqual(wall()[0].likes.toSorted(), [noor.id, sam.id].toSorted()); assert.equal(wall()[0].jinx, true);
-  assert.equal(core.add(bot, storm, 'Send a photo of the parcel').jinx, true); assert.equal(wall()[0].kids.length, 0, 'an AI that repeats somebody adds nothing'); assert.equal(same('Call them', 'Mail them'), false);
+test('two people with the same idea: one card with both of them', () => {
+  const { core, noor, sam, storm, bot, wall } = team(); const a = core.add(noor, storm, 'Send a photo of the parcel'); assert.equal(a.twice, false);
+  assert.deepEqual(core.add(sam, storm, 'Send photos of the parcel!'), { id: a.id, twice: true }); assert.equal(wall().length, 1); assert.deepEqual(wall()[0].likes.toSorted(), [noor.id, sam.id].toSorted()); assert.equal(wall()[0].twice, true);
+  assert.equal(core.add(bot, storm, 'Send a photo of the parcel').twice, true); assert.equal(wall()[0].kids.length, 0, 'an AI that repeats somebody adds nothing'); assert.equal(same('Call them', 'Mail them'), false);
 });
 test('sending the same idea twice does no harm, and nobody can take over a card by its id', () => {
   const { core, noor, sam, storm, wall } = team(), id = 'abcdefghijkl'; core.add(noor, storm, 'Free coffee', null, id); core.add(noor, storm, 'Free coffee', null, id); assert.equal(wall().length, 1); assert.throws(() => core.add(sam, storm, 'Something else', null, id), /taken/); assert.throws(() => core.add(sam, storm, 'x', null, '../../etc'), /not an id/);
@@ -38,7 +38,7 @@ test('old brainstorms leave when the host wants that, busy ones stay', () => {
 });
 test('the first AI is at the table, the others wait to be asked', () => { const { core, id, noor } = team(); assert.deepEqual(core.agents(id).map(a => !a.away), [true, false]); core.agent(noor, core.agents(id)[1].id, true); assert.deepEqual(core.agents(id).map(a => !a.away), [true, true]); });
 test('settings: file, environment, secrets, and clear words when something is wrong', () => {
-  const f = join(mkdtempSync(join(tmpdir(), 'jinx-')), 'jinx.json'), read = (o, env = {}) => { writeFileSync(f, JSON.stringify(o)); return readConfig(env, f); };
-  const c = read({ port: 80, forge: 'https://github.example.com/a/b', scim: '$TOKEN', url: 'https://jinx.example.com/' }, { TOKEN: 's3', JINX_NAME: 'Ideas', JINX_KEEP_DAYS: '30', JINX_AGENTS: '["claude"]', PORT: '99' }); assert.equal(c.port, 99); assert.equal(c.scim, 's3'); assert.equal(c.name, 'Ideas'); assert.equal(c.keepDays, 30); assert.deepEqual(c.agents, ['claude']); assert.deepEqual(c.forge, ['https://github.example.com/a/b']); assert.equal(c.url, 'https://jinx.example.com');
+  const f = join(mkdtempSync(join(tmpdir(), 'wonderwall-')), 'wonderwall.json'), read = (o, env = {}) => { writeFileSync(f, JSON.stringify(o)); return readConfig(env, f); };
+  const c = read({ port: 80, forge: 'https://github.example.com/a/b', scim: '$TOKEN', url: 'https://wonderwall.example.com/' }, { TOKEN: 's3', WONDERWALL_NAME: 'Ideas', WONDERWALL_KEEP_DAYS: '30', WONDERWALL_AGENTS: '["claude"]', PORT: '99' }); assert.equal(c.port, 99); assert.equal(c.scim, 's3'); assert.equal(c.name, 'Ideas'); assert.equal(c.keepDays, 30); assert.deepEqual(c.agents, ['claude']); assert.deepEqual(c.forge, ['https://github.example.com/a/b']); assert.equal(c.url, 'https://wonderwall.example.com');
   assert.throws(() => read({ prot: 1 }), /Unknown setting "prot"/); assert.throws(() => read({ port: 'x' }), /"port" should be a number/); assert.throws(() => read({ scim: '$NOPE' }), /needs NOPE/); assert.throws(() => read({ colors: { bg: 'red;}' } }), /colour/); assert.throws(() => read({ login: 'https://acme.okta.com' }), /needs "url"/); assert.equal(read({ name: 'Costs $5' }).name, 'Costs $5');
 });
